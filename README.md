@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Stripe Key Compromise Lab
 
-## Getting Started
+Educational security simulator that demonstrates what an attacker can do when they obtain a Stripe secret key (`sk_live_...`, `sk_test_...`, or `rk_...`).
 
-First, run the development server:
+**Use only keys you own. Prefer test keys (`sk_test_...`) for practice.**
+
+## What this lab does
+
+Paste a victim's Stripe secret key and execute real API calls against their account to understand the blast radius of a key leak:
+
+| Category | Actions |
+|----------|---------|
+| **Reconnaissance** | Verify key, list products/prices, review API events |
+| **Data Access** | List/export customers, payment intents, charges, subscriptions, invoices |
+| **Financial Actions** | View balance & payouts, create customers, create invoices |
+| **Abuse Scenarios** | Create payment intents, generate payment links, issue refunds, cancel/create subscriptions |
+| **Stripe Connect** | List connected accounts |
+
+Destructive actions against **live keys** require explicit confirmation.
+
+## Quick start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Get a test key from [Stripe Dashboard → Developers → API keys](https://dashboard.stripe.com/test/apikeys).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Architecture
 
-## Learn More
+```
+src/
+├── app/
+│   ├── api/lab/route.ts   # Proxies actions to Stripe (key never stored)
+│   └── page.tsx           # Main lab UI
+├── components/
+│   ├── ActionPanel.tsx    # Action categories & execution
+│   ├── ActivityLog.tsx    # Real-time API response log
+│   └── KeyInput.tsx       # Key entry with type detection
+└── lib/
+    ├── actions.ts         # Action definitions
+    ├── handlers.ts        # Stripe API implementations
+    └── stripe.ts          # Key classification utilities
+```
 
-To learn more about Next.js, take a look at the following resources:
+- Keys are sent to your **local** Next.js server only — never persisted to disk or a database.
+- All API calls go directly to Stripe using the provided key.
+- Activity log shows raw API responses for incident-response training.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Safety
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Do not** use this against accounts you don't own.
+- **Do not** commit real keys to git.
+- If a live key is exposed in production: rotate immediately, review API logs, audit refunds/subscriptions/customers.
 
-## Deploy on Vercel
+## Common leak vectors this lab helps you understand
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Frontend bundles (Next.js client, React, mobile apps)
+- GitHub repositories
+- Server logs and screenshots
+- CI/CD secrets
+- `.env` files committed to version control
